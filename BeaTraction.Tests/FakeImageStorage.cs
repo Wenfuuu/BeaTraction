@@ -2,7 +2,7 @@ using BeaTraction.Application.Interfaces;
 
 namespace BeaTraction.Tests;
 
-public class FakeImageStorage : IMinioService
+public class FakeImageStorage : IFileStorage
 {
     public Task<string> UploadFileAsync(Stream fileStream, string fileName, string contentType) =>
         Task.FromResult(fileName);

@@ -10,16 +10,16 @@ namespace BeaTraction.Application.Commands.Attractions;
 public class CreateAttractionHandler : IRequestHandler<CreateAttractionCommand, AttractionDto>
 {
     private readonly IAttractionRepository _attractionRepository;
-    private readonly IMinioService _minioService;
+    private readonly IFileStorage _fileStorage;
     private readonly IPublisher _publisher;
 
     public CreateAttractionHandler(
         IAttractionRepository attractionRepository, 
-        IMinioService minioService,
+        IFileStorage fileStorage,
         IPublisher publisher)
     {
         _attractionRepository = attractionRepository;
-        _minioService = minioService;
+        _fileStorage = fileStorage;
         _publisher = publisher;
     }
 
@@ -30,8 +30,8 @@ public class CreateAttractionHandler : IRequestHandler<CreateAttractionCommand, 
         await using var stream = request.Image?.OpenReadStream();
         if (stream != null && request.Image?.Length > 0)
         {
-            var fileName = await _minioService.UploadFileAsync(stream, request.Image.FileName, request.Image.ContentType);
-            imageUrl = await _minioService.GetFileUrlAsync(fileName);
+            var fileName = await _fileStorage.UploadFileAsync(stream, request.Image.FileName, request.Image.ContentType);
+            imageUrl = await _fileStorage.GetFileUrlAsync(fileName);
         }
 
         var attraction = new Attraction

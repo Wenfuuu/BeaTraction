@@ -5,7 +5,7 @@ using Minio.DataModel.Args;
 
 namespace BeaTraction.Infrastructure.Services;
 
-public class MinioService : IMinioService
+public class MinioService : IFileStorage
 {
     private readonly IMinioClient _minioClient;
     private readonly string _bucketName;

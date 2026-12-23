@@ -183,8 +183,8 @@ using (var scope = app.Services.CreateScope())
         Environment.GetEnvironmentVariable("ADMIN_EMAIL"),
         Environment.GetEnvironmentVariable("ADMIN_PASSWORD"));
     
-    var minioService = scope.ServiceProvider.GetRequiredService<IMinioService>();
-    await minioService.EnsureBucketExistsAsync();
+    var fileStorage = scope.ServiceProvider.GetRequiredService<IFileStorage>();
+    await fileStorage.EnsureBucketExistsAsync();
     Console.WriteLine("MinIO bucket initialized successfully");
 }
 

@@ -50,7 +50,7 @@ public class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.ConfigureTestServices(services =>
-            services.AddSingleton<IMinioService, FakeImageStorage>());
+            services.AddSingleton<IFileStorage, FakeImageStorage>());
     }
 
     public async Task<(HttpClient Client, UserDto User)> SignUpAsync()

@@ -10,18 +10,18 @@ public class UpdateAttractionHandler : IRequestHandler<UpdateAttractionCommand, 
 {
     private readonly IAttractionRepository _attractionRepository;
     private readonly IScheduleAttractionRepository _scheduleAttractionRepository;
-    private readonly IMinioService _minioService;
+    private readonly IFileStorage _fileStorage;
     private readonly IPublisher _publisher;
 
     public UpdateAttractionHandler(
         IAttractionRepository attractionRepository,
         IScheduleAttractionRepository scheduleAttractionRepository,
-        IMinioService minioService,
+        IFileStorage fileStorage,
         IPublisher publisher)
     {
         _attractionRepository = attractionRepository;
         _scheduleAttractionRepository = scheduleAttractionRepository;
-        _minioService = minioService;
+        _fileStorage = fileStorage;
         _publisher = publisher;
     }
 
@@ -60,12 +60,12 @@ public class UpdateAttractionHandler : IRequestHandler<UpdateAttractionCommand, 
             if (!string.IsNullOrEmpty(attraction.ImageUrl))
             {
                 var oldFileName = attraction.ImageUrl.Split('/').Last();
-                await _minioService.DeleteFileAsync(oldFileName);
+                await _fileStorage.DeleteFileAsync(oldFileName);
             }
 
             await using var stream = request.Image.OpenReadStream();
-            var fileName = await _minioService.UploadFileAsync(stream, request.Image.FileName, request.Image.ContentType);
-            attraction.ImageUrl = await _minioService.GetFileUrlAsync(fileName);
+            var fileName = await _fileStorage.UploadFileAsync(stream, request.Image.FileName, request.Image.ContentType);
+            attraction.ImageUrl = await _fileStorage.GetFileUrlAsync(fileName);
         }
 
         attraction.Name = request.Name;
