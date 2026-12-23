@@ -1,6 +1,7 @@
 using BeaTraction.Application.DTOs.Attractions.Response;
 using BeaTraction.Application.DTOs.ScheduleAttractions.Response;
 using BeaTraction.Application.DTOs.Schedules.Response;
+using BeaTraction.Application.Interfaces;
 using BeaTraction.Domain.Entities;
 using BeaTraction.Domain.Events.ScheduleAttractions;
 using BeaTraction.Domain.Interfaces;
@@ -14,17 +15,20 @@ public class CreateScheduleAttractionHandler : IRequestHandler<CreateScheduleAtt
     private readonly IScheduleRepository _scheduleRepository;
     private readonly IAttractionRepository _attractionRepository;
     private readonly IPublisher _publisher;
+    private readonly IFileStorage _fileStorage;
 
     public CreateScheduleAttractionHandler(
         IScheduleAttractionRepository scheduleAttractionRepository,
         IScheduleRepository scheduleRepository,
         IAttractionRepository attractionRepository,
-        IPublisher publisher)
+        IPublisher publisher,
+        IFileStorage fileStorage)
     {
         _scheduleAttractionRepository = scheduleAttractionRepository;
         _scheduleRepository = scheduleRepository;
         _attractionRepository = attractionRepository;
         _publisher = publisher;
+        _fileStorage = fileStorage;
     }
 
     public async Task<ScheduleAttractionDto> Handle(CreateScheduleAttractionCommand request, CancellationToken cancellationToken)
@@ -94,7 +98,7 @@ public class CreateScheduleAttractionHandler : IRequestHandler<CreateScheduleAtt
                 Capacity = created.Attraction.Capacity,
                 CreatedAt = created.Attraction.CreatedAt,
                 Description = created.Attraction.Description,
-                ImageUrl = created.Attraction.ImageUrl,
+                ImageUrl = _fileStorage.GetFileUrl(created.Attraction.ImageKey),
             }
         };
     }

@@ -25,13 +25,12 @@ public class CreateAttractionHandler : IRequestHandler<CreateAttractionCommand, 
 
     public async Task<AttractionDto> Handle(CreateAttractionCommand request, CancellationToken cancellationToken)
     {
-        string? imageUrl = null;
+        string? imageKey = null;
 
         await using var stream = request.Image?.OpenReadStream();
         if (stream != null && request.Image?.Length > 0)
         {
-            var fileName = await _fileStorage.UploadFileAsync(stream, request.Image.FileName, request.Image.ContentType);
-            imageUrl = await _fileStorage.GetFileUrlAsync(fileName);
+            imageKey = await _fileStorage.UploadFileAsync(stream, request.Image.FileName, request.Image.ContentType);
         }
 
         var attraction = new Attraction
@@ -39,7 +38,7 @@ public class CreateAttractionHandler : IRequestHandler<CreateAttractionCommand, 
             Id = Guid.NewGuid(),
             Name = request.Name,
             Description = request.Description,
-            ImageUrl = imageUrl,
+            ImageKey = imageKey,
             Capacity = request.Capacity,
             CreatedAt = DateTime.UtcNow
         };
@@ -58,7 +57,7 @@ public class CreateAttractionHandler : IRequestHandler<CreateAttractionCommand, 
             Id = attraction.Id,
             Name = attraction.Name,
             Description = attraction.Description,
-            ImageUrl = attraction.ImageUrl,
+            ImageUrl = _fileStorage.GetFileUrl(attraction.ImageKey),
             Capacity = attraction.Capacity,
             CreatedAt = attraction.CreatedAt
         };

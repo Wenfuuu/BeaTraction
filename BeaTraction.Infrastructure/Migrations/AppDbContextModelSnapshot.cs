@@ -45,9 +45,9 @@ namespace BeaTraction.Infrastructure.Migrations
                         .HasColumnType("text")
                         .HasColumnName("description");
 
-                    b.Property<string>("ImageUrl")
+                    b.Property<string>("ImageKey")
                         .HasColumnType("text")
-                        .HasColumnName("image_url");
+                        .HasColumnName("image_key");
 
                     b.Property<string>("Name")
                         .IsRequired()

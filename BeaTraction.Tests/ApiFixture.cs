@@ -2,13 +2,9 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
 using BeaTraction.Application.DTOs.Users.Response;
-using BeaTraction.Application.Interfaces;
 using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Containers;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.DependencyInjection;
 using Testcontainers.PostgreSql;
 
 namespace BeaTraction.Tests;
@@ -17,6 +13,7 @@ public class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
 {
     public const string Password = "test-password";
     private const string AdminEmail = "admin@example.test";
+    private const string StorageKey = "test-storage";
 
     private readonly string _adminPassword = Guid.NewGuid().ToString();
 
@@ -30,9 +27,19 @@ public class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
         .WithWaitStrategy(Wait.ForUnixContainer().UntilCommandIsCompleted("redis-cli", "ping"))
         .Build();
 
+    private readonly IContainer _minio = new ContainerBuilder()
+        .WithImage("cgr.dev/chainguard/minio:latest")
+        .WithEnvironment("MINIO_ROOT_USER", StorageKey)
+        .WithEnvironment("MINIO_ROOT_PASSWORD", StorageKey)
+        .WithCommand("server", "/tmp")
+        .WithPortBinding(9000, true)
+        .WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request =>
+            request.ForPort(9000).ForPath("/minio/health/live")))
+        .Build();
+
     public async Task InitializeAsync()
     {
-        await Task.WhenAll(_postgres.StartAsync(), _redis.StartAsync());
+        await Task.WhenAll(_postgres.StartAsync(), _redis.StartAsync(), _minio.StartAsync());
 
         var database = new Npgsql.NpgsqlConnectionStringBuilder(_postgres.GetConnectionString());
         SetEnvironment("DB_HOST", database.Host);
@@ -42,15 +49,13 @@ public class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
         SetEnvironment("POSTGRES_PASSWORD", database.Password);
         SetEnvironment("REDIS_HOST", _redis.Hostname);
         SetEnvironment("REDIS_PORT", _redis.GetMappedPublicPort(6379).ToString());
+        SetEnvironment("S3_BUCKET_NAME", "images");
+        SetEnvironment("S3_SERVICE_URL", $"http://{_minio.Hostname}:{_minio.GetMappedPublicPort(9000)}");
+        SetEnvironment("AWS_ACCESS_KEY_ID", StorageKey);
+        SetEnvironment("AWS_SECRET_ACCESS_KEY", StorageKey);
         SetEnvironment("ADMIN_EMAIL", AdminEmail);
         SetEnvironment("ADMIN_PASSWORD", _adminPassword);
         SetEnvironment("JWT_SECRET", Convert.ToHexString(RandomNumberGenerator.GetBytes(32)));
-    }
-
-    protected override void ConfigureWebHost(IWebHostBuilder builder)
-    {
-        builder.ConfigureTestServices(services =>
-            services.AddSingleton<IFileStorage, FakeImageStorage>());
     }
 
     public async Task<(HttpClient Client, UserDto User)> SignUpAsync()
@@ -84,7 +89,10 @@ public class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
     async Task IAsyncLifetime.DisposeAsync()
     {
         await base.DisposeAsync();
-        await Task.WhenAll(_postgres.DisposeAsync().AsTask(), _redis.DisposeAsync().AsTask());
+        await Task.WhenAll(
+            _postgres.DisposeAsync().AsTask(),
+            _redis.DisposeAsync().AsTask(),
+            _minio.DisposeAsync().AsTask());
     }
 
     private static void SetEnvironment(string name, string? value) =>

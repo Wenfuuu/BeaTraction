@@ -87,7 +87,7 @@ public static class DependencyInjection
         // services
         services.AddScoped<IJwtService, JwtService>();
         services.AddScoped<AdminSeeder>();
-        services.AddSingleton<IFileStorage, MinioService>();
+        services.AddSingleton<IFileStorage, S3FileStorage>();
         services.AddSingleton<ICacheService, RedisCacheService>();
         services.AddScoped<IRealtimeNotificationService, SignalRNotificationService>();
 

@@ -18,8 +18,8 @@ public class Attraction
     [Column("description")]
     public string Description { get; set; } = string.Empty;
     
-    [Column("image_url")]
-    public string? ImageUrl { get; set; }
+    [Column("image_key")]
+    public string? ImageKey { get; set; }
     
     [Required]
     [Column("capacity")]

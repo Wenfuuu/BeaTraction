@@ -94,7 +94,11 @@ ADMIN_PASSWORD=
 # MinIO
 MINIO_ROOT_USER=
 MINIO_ROOT_PASSWORD=
-MINIO_BUCKET_NAME=
+
+# Image storage
+S3_BUCKET_NAME=
+S3_SERVICE_URL=http://minio:9000      # local MinIO only, empty on AWS
+S3_PUBLIC_URL=http://localhost:9000   # address the browser uses, empty on AWS
 
 # Frontend
 VITE_API_URL=
@@ -106,6 +110,12 @@ VITE_API_BASE_URL=
 The backend creates and updates the schema with EF Core migrations when it starts.
 A database created before migrations were used fails with `relation "attractions" already exists`.
 Reset it once with `docker compose down -v`, which deletes all local data.
+
+### Image storage
+
+Images live in a private bucket, and the API returns links that expire after 1 hour.
+The same S3 client serves local MinIO and AWS.
+On AWS, leave `S3_SERVICE_URL` and `S3_PUBLIC_URL` empty and set `AWS_REGION`: credentials then come from the instance role.
 
 ### First admin
 

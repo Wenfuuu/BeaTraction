@@ -12,18 +12,21 @@ public class GetUserAttractionsHandler : IRequestHandler<GetUserAttractionsQuery
     private readonly IScheduleAttractionRepository _scheduleAttractionRepository;
     private readonly IRegistrationRepository _registrationRepository;
     private readonly ICacheService _cacheService;
+    private readonly IFileStorage _fileStorage;
     private static readonly TimeSpan CacheExpiration = TimeSpan.FromMinutes(5);
 
     public GetUserAttractionsHandler(
         IAttractionRepository attractionRepository,
         IScheduleAttractionRepository scheduleAttractionRepository,
         IRegistrationRepository registrationRepository,
-        ICacheService cacheService)
+        ICacheService cacheService,
+        IFileStorage fileStorage)
     {
         _attractionRepository = attractionRepository;
         _scheduleAttractionRepository = scheduleAttractionRepository;
         _registrationRepository = registrationRepository;
         _cacheService = cacheService;
+        _fileStorage = fileStorage;
     }
 
     public async Task<List<UserAttractionDto>> Handle(GetUserAttractionsQuery request, CancellationToken cancellationToken)
@@ -70,7 +73,7 @@ public class GetUserAttractionsHandler : IRequestHandler<GetUserAttractionsQuery
                         AttractionId = attraction.Id,
                         AttractionName = attraction.Name,
                         Description = attraction.Description,
-                        ImageUrl = attraction.ImageUrl,
+                        ImageUrl = _fileStorage.GetFileUrl(attraction.ImageKey),
                         Capacity = attraction.Capacity,
                         ScheduleAttractions = scheduleStats
                     },

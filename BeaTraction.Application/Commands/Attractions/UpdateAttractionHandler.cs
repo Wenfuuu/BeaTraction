@@ -55,17 +55,12 @@ public class UpdateAttractionHandler : IRequestHandler<UpdateAttractionCommand, 
             }
         }
 
+        string? replacedImageKey = null;
         if (request.Image != null && request.Image.Length > 0)
         {
-            if (!string.IsNullOrEmpty(attraction.ImageUrl))
-            {
-                var oldFileName = attraction.ImageUrl.Split('/').Last();
-                await _fileStorage.DeleteFileAsync(oldFileName);
-            }
-
             await using var stream = request.Image.OpenReadStream();
-            var fileName = await _fileStorage.UploadFileAsync(stream, request.Image.FileName, request.Image.ContentType);
-            attraction.ImageUrl = await _fileStorage.GetFileUrlAsync(fileName);
+            replacedImageKey = attraction.ImageKey;
+            attraction.ImageKey = await _fileStorage.UploadFileAsync(stream, request.Image.FileName, request.Image.ContentType);
         }
 
         attraction.Name = request.Name;
@@ -73,6 +68,11 @@ public class UpdateAttractionHandler : IRequestHandler<UpdateAttractionCommand, 
         attraction.Capacity = request.Capacity;
 
         await _attractionRepository.UpdateAsync(attraction, cancellationToken);
+
+        if (!string.IsNullOrEmpty(replacedImageKey))
+        {
+            await _fileStorage.DeleteFileAsync(replacedImageKey);
+        }
 
         var domainEvent = new AttractionUpdatedEvent(
             attraction.Id,
@@ -86,7 +86,7 @@ public class UpdateAttractionHandler : IRequestHandler<UpdateAttractionCommand, 
             Id = attraction.Id,
             Name = attraction.Name,
             Description = attraction.Description,
-            ImageUrl = attraction.ImageUrl,
+            ImageUrl = _fileStorage.GetFileUrl(attraction.ImageKey),
             Capacity = attraction.Capacity,
             CreatedAt = attraction.CreatedAt
         };
