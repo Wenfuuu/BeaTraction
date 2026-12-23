@@ -7,6 +7,7 @@ using BeaTraction.Infrastructure.Persistence;
 using BeaTraction.Infrastructure.Services;
 using DotNetEnv;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using OpenTelemetry.Logs;
@@ -171,11 +172,11 @@ builder.Services.AddSignalR();
 
 var app = builder.Build();
 
-// Ensure database is created and migrated
+// Apply pending migrations and prepare storage
 using (var scope = app.Services.CreateScope())
 {
     var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    context.Database.EnsureCreated();
+    context.Database.Migrate();
 
     var adminSeeder = scope.ServiceProvider.GetRequiredService<AdminSeeder>();
     await adminSeeder.SeedAsync(

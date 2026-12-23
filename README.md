@@ -101,6 +101,12 @@ VITE_API_URL=
 VITE_API_BASE_URL=
 ```
 
+### Database schema
+
+The backend creates and updates the schema with EF Core migrations when it starts.
+A database created before migrations were used fails with `relation "attractions" already exists`.
+Reset it once with `docker compose down -v`, which deletes all local data.
+
 ### First admin
 
 Public sign-up only creates normal users.
