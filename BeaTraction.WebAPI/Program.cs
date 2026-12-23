@@ -188,3 +188,5 @@ app.MapControllers();
 app.MapHub<AttractionsHub>("/hubs/attractions");
 
 app.Run();
+
+public partial class Program;

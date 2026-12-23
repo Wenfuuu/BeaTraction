@@ -1,13 +1,12 @@
 FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
 WORKDIR /src
 
-COPY BeaTraction.sln ./
 COPY BeaTraction.WebAPI/BeaTraction.WebAPI.csproj BeaTraction.WebAPI/
 COPY BeaTraction.Application/BeaTraction.Application.csproj BeaTraction.Application/
 COPY BeaTraction.Domain/BeaTraction.Domain.csproj BeaTraction.Domain/
 COPY BeaTraction.Infrastructure/BeaTraction.Infrastructure.csproj BeaTraction.Infrastructure/
 
-RUN dotnet restore
+RUN dotnet restore BeaTraction.WebAPI/BeaTraction.WebAPI.csproj
 
 COPY . .
 
