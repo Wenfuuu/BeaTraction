@@ -66,6 +66,12 @@ public class RegistrationRepository : IRegistrationRepository
         await _context.SaveChangesAsync(cancellationToken);
     }
 
+    public async Task<int> CountByScheduleAttractionIdAsync(Guid scheduleAttractionId, CancellationToken cancellationToken = default)
+    {
+        return await _context.Registrations
+            .CountAsync(r => r.ScheduleAttractionId == scheduleAttractionId, cancellationToken);
+    }
+
     public async Task<bool> UserAlreadyRegisteredAsync(Guid userId, Guid scheduleAttractionId, CancellationToken cancellationToken = default)
     {
         return await _context.Registrations

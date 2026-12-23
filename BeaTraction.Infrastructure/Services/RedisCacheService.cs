@@ -157,7 +157,18 @@ public class RedisCacheService : ICacheService
             throw new InvalidOperationException("Redis is not available");
         }
         
-        return await _db.StringDecrementAsync(key, value);
+        // A plain DECRBY on a missing key would create a negative counter and free extra places.
+        const string luaScript = @"
+            if redis.call('EXISTS', KEYS[1]) == 1 then
+                return redis.call('DECRBY', KEYS[1], ARGV[1])
+            end
+            return 0
+        ";
+
+        return (long)await _db.ScriptEvaluateAsync(
+            luaScript,
+            new RedisKey[] { key },
+            new RedisValue[] { value });
     }
 
     public async Task<bool> SetIfNotExistsAsync(string key, string value, TimeSpan? expiration = null)

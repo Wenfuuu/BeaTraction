@@ -58,7 +58,7 @@ public class GetAttractionStatsHandler : IRequestHandler<GetAttractionStatsQuery
                 else
                 {
                     registrationCount = dbRegistrationCount;
-                    _cacheService.SetStringAsync(registrationKey, registrationCount.ToString(), TimeSpan.FromHours(24));
+                    _cacheService.SetIfNotExistsAsync(registrationKey, registrationCount.ToString(), TimeSpan.FromHours(24));
                 }
 
                 var capacity = attraction.Capacity;

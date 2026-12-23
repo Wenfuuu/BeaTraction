@@ -1,9 +1,12 @@
 using System.Net;
 using System.Net.Http.Json;
+using BeaTraction.Application.Common;
 using BeaTraction.Application.DTOs.Attractions.Response;
 using BeaTraction.Application.DTOs.Registrations.Response;
 using BeaTraction.Application.DTOs.ScheduleAttractions.Response;
 using BeaTraction.Application.DTOs.Schedules.Response;
+using BeaTraction.Application.Interfaces;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace BeaTraction.Tests;
 
@@ -63,6 +66,64 @@ public class RegistrationTests(ApiFixture api)
         Assert.Equal(HttpStatusCode.NoContent, (await admin.DeleteAsync(path)).StatusCode);
     }
 
+    [Fact]
+    public async Task Booking_the_same_slot_twice_is_rejected()
+    {
+        var (client, _) = await api.SignUpAsync();
+        var slot = await CreateSlotAsync();
+        await RegisterAsync(client, slot);
+
+        var second = await RegisterAsync(client, slot);
+
+        Assert.Equal(HttpStatusCode.BadRequest, second.StatusCode);
+        Assert.Contains("already registered", await second.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task Full_slot_stays_full_after_the_counter_is_lost()
+    {
+        var (first, _) = await api.SignUpAsync();
+        var (second, _) = await api.SignUpAsync();
+        var slot = await CreateSlotAsync(capacity: 1);
+        await RegisterAsync(first, slot);
+
+        await LoseCounterAsync(slot);
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await RegisterAsync(second, slot)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Cancelling_after_the_counter_is_lost_frees_only_one_place()
+    {
+        var (first, _) = await api.SignUpAsync();
+        var (second, _) = await api.SignUpAsync();
+        var (third, _) = await api.SignUpAsync();
+        var slot = await CreateSlotAsync(capacity: 1);
+        var registration = await ReadAsync<RegistrationDto>(await RegisterAsync(first, slot));
+
+        await LoseCounterAsync(slot);
+        await first.DeleteAsync($"/api/registrations/{registration.Id}");
+
+        Assert.Equal(HttpStatusCode.Created, (await RegisterAsync(second, slot)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await RegisterAsync(third, slot)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Simultaneous_bookings_without_a_counter_never_exceed_capacity()
+    {
+        const int capacity = 3;
+        var slot = await CreateSlotAsync(capacity);
+        var visitors = await Task.WhenAll(Enumerable.Range(0, 10).Select(_ => api.SignUpAsync()));
+        await LoseCounterAsync(slot);
+
+        var responses = await Task.WhenAll(visitors.Select(v => RegisterAsync(v.Client, slot)));
+
+        Assert.Equal(capacity, responses.Count(r => r.StatusCode == HttpStatusCode.Created));
+    }
+
+    private Task LoseCounterAsync(Guid slot) =>
+        api.Services.GetRequiredService<ICacheService>().RemoveAsync(CacheKeys.GetRegistrationCount(slot));
+
     private async Task<string> RegisterAndGetPathAsync(HttpClient client)
     {
         var response = await RegisterAsync(client, await CreateSlotAsync());
@@ -79,7 +140,7 @@ public class RegistrationTests(ApiFixture api)
             registeredAt = DateTime.UtcNow
         });
 
-    private async Task<Guid> CreateSlotAsync()
+    private async Task<Guid> CreateSlotAsync(int capacity = 5)
     {
         var (admin, _) = await api.LogInAsAdminAsync();
 
@@ -88,7 +149,7 @@ public class RegistrationTests(ApiFixture api)
             {
                 { new StringContent("Ferris wheel"), "Name" },
                 { new StringContent("Slow and high"), "Description" },
-                { new StringContent("5"), "Capacity" }
+                { new StringContent(capacity.ToString()), "Capacity" }
             }));
 
         var schedule = await ReadAsync<ScheduleDto>(await admin.PostAsJsonAsync("/api/schedules", new
