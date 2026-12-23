@@ -25,7 +25,7 @@ public class DeleteRegistrationHandler : IRequestHandler<DeleteRegistrationComma
     public async Task<bool> Handle(DeleteRegistrationCommand request, CancellationToken cancellationToken)
     {
         var registration = await _registrationRepository.GetByIdAsync(request.Id, cancellationToken);
-        if (registration == null)
+        if (registration == null || (!request.IsAdmin && registration.UserId != request.RequestedBy))
         {
             throw new InvalidOperationException("Registration not found");
         }

@@ -182,7 +182,6 @@ export default function UserRegistrationPage() {
     try {
       setIsRegistering(true);
       await registrationService.create({
-        userId: currentUserId,
         scheduleAttractionId:
           selectedSchedule.scheduleAttraction.scheduleAttractionId,
         registeredAt: new Date().toISOString(),

@@ -20,7 +20,6 @@ export interface RegistrationWithDetails extends Registration {
 }
 
 export interface CreateRegistrationRequest {
-  userId: string;
   scheduleAttractionId: string;
 }
 

@@ -13,6 +13,7 @@ using OpenTelemetry.Logs;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
+using System.Security.Claims;
 using System.Text;
 
 if (File.Exists(".env"))
@@ -100,6 +101,15 @@ builder.Services.AddAuthentication(options =>
             if (string.IsNullOrEmpty(context.Token))
             {
                 context.Token = context.Request.Cookies["authToken"];
+            }
+            return Task.CompletedTask;
+        },
+        OnTokenValidated = context =>
+        {
+            // Tokens issued before the user id was added carry the email as subject.
+            if (!Guid.TryParse(context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier), out _))
+            {
+                context.Fail("Token has no user id");
             }
             return Task.CompletedTask;
         }
