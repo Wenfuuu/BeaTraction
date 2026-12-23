@@ -2,6 +2,8 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using BeaTraction.Application.DTOs.Attractions.Response;
+using BeaTraction.Infrastructure.Services;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace BeaTraction.Tests;
 
@@ -46,6 +48,28 @@ public class ImageTests(ApiFixture api)
         var attraction = await SaveAsync(admin, HttpMethod.Post, "/api/attractions", image: null);
 
         Assert.Null(attraction.ImageUrl);
+    }
+
+    [Fact]
+    public async Task Without_a_service_url_links_point_to_the_regional_aws_bucket()
+    {
+        var localUrl = Environment.GetEnvironmentVariable("S3_SERVICE_URL");
+        Environment.SetEnvironmentVariable("S3_SERVICE_URL", null);
+        Environment.SetEnvironmentVariable("AWS_REGION", "ap-southeast-1");
+        try
+        {
+            var storage = new S3FileStorage(NullLogger<S3FileStorage>.Instance);
+
+            await storage.EnsureBucketExistsAsync();
+
+            Assert.StartsWith(
+                "https://images.s3.ap-southeast-1.amazonaws.com/wheel.png?", storage.GetFileUrl("wheel.png"));
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("S3_SERVICE_URL", localUrl);
+            Environment.SetEnvironmentVariable("AWS_REGION", null);
+        }
     }
 
     private static async Task<AttractionDto> SaveAsync(
