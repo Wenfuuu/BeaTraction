@@ -84,6 +84,9 @@ JWT_ISSUER=
 JWT_AUDIENCE=
 JWT_EXPIRATION_MINUTES=
 
+# Network of the TLS proxy (CIDR), empty without one
+TRUSTED_PROXY_NETWORK=
+
 # Local HTTP only: remove it or set true behind HTTPS
 AUTH_COOKIE_SECURE=false
 
@@ -174,6 +177,8 @@ Clients connect to `/hubs/attractions` (SignalR) and join a group per attraction
 ## API Endpoints
 
 Full interactive documentation available at `http://localhost:5271/swagger` when running in development.
+
+`GET /health` returns 200 when PostgreSQL and Redis are reachable, otherwise 503.
 
 ## Performance
 

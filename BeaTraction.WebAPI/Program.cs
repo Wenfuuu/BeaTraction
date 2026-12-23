@@ -5,8 +5,10 @@ using BeaTraction.Infrastructure;
 using BeaTraction.Infrastructure.Hubs;
 using BeaTraction.Infrastructure.Persistence;
 using BeaTraction.Infrastructure.Services;
+using BeaTraction.WebAPI.Health;
 using DotNetEnv;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
@@ -170,6 +172,22 @@ builder.Services.AddCors(options =>
 
 builder.Services.AddSignalR();
 
+builder.Services.AddHealthChecks()
+    .AddCheck<DatabaseHealthCheck>("database")
+    .AddCheck<RedisHealthCheck>("redis");
+
+var trustedProxyNetwork = Environment.GetEnvironmentVariable("TRUSTED_PROXY_NETWORK");
+if (!string.IsNullOrEmpty(trustedProxyNetwork))
+{
+    builder.Services.Configure<ForwardedHeadersOptions>(options =>
+    {
+        options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+        options.KnownProxies.Clear();
+        options.KnownNetworks.Clear();
+        options.KnownNetworks.Add(Microsoft.AspNetCore.HttpOverrides.IPNetwork.Parse(trustedProxyNetwork));
+    });
+}
+
 var app = builder.Build();
 
 // Apply pending migrations and prepare storage
@@ -195,6 +213,11 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
+if (!string.IsNullOrEmpty(trustedProxyNetwork))
+{
+    app.UseForwardedHeaders();
+}
+
 app.UseHttpsRedirection();
 
 app.UseCors("AllowFrontend");
@@ -202,6 +225,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+app.MapHealthChecks("/health");
 app.MapHub<AttractionsHub>("/hubs/attractions");
 
 app.Run();

@@ -53,6 +53,7 @@ public class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
         SetEnvironment("S3_SERVICE_URL", $"http://{_minio.Hostname}:{_minio.GetMappedPublicPort(9000)}");
         SetEnvironment("AWS_ACCESS_KEY_ID", StorageKey);
         SetEnvironment("AWS_SECRET_ACCESS_KEY", StorageKey);
+        SetEnvironment("TRUSTED_PROXY_NETWORK", "172.30.0.0/16");
         SetEnvironment("ADMIN_EMAIL", AdminEmail);
         SetEnvironment("ADMIN_PASSWORD", _adminPassword);
         SetEnvironment("JWT_SECRET", Convert.ToHexString(RandomNumberGenerator.GetBytes(32)));
@@ -71,6 +72,10 @@ public class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
 
         return await LogInAsync(email, Password);
     }
+
+    public Task PauseRedisAsync() => _redis.PauseAsync();
+
+    public Task ResumeRedisAsync() => _redis.UnpauseAsync();
 
     public Task<(HttpClient Client, UserDto User)> LogInAsAdminAsync() =>
         LogInAsync(AdminEmail, _adminPassword);
