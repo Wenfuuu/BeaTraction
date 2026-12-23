@@ -20,6 +20,7 @@ WORKDIR /app
 
 COPY --from=build /app/publish .
 
+ENV ASPNETCORE_HTTP_PORTS=5271
 EXPOSE 5271
 
 ENTRYPOINT ["dotnet", "BeaTraction.WebAPI.dll"]
