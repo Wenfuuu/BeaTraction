@@ -24,4 +24,21 @@ public class UserTests(ApiFixture api)
 
         Assert.Equal(user.Id, profile!.Id);
     }
+
+    [Fact]
+    public async Task Sign_up_ignores_a_requested_admin_role()
+    {
+        var response = await api.CreateClient().PostAsJsonAsync("/api/users/register", new
+        {
+            name = "Visitor",
+            email = "wants-admin@example.test",
+            password = "test-password",
+            role = "admin"
+        });
+
+        var user = await response.Content.ReadFromJsonAsync<UserDto>();
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        Assert.Equal("user", user!.Role);
+    }
 }

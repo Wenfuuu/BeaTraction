@@ -6,6 +6,5 @@ namespace BeaTraction.Application.Commands.Users;
 public record RegisterUserCommand(
     string Name,
     string Email,
-    string Password,
-    string Role = "user"
+    string Password
 ) : IRequest<UserDto>;

@@ -41,8 +41,7 @@ public class UsersController : ControllerBase
             var command = new RegisterUserCommand(
                 dto.Name,
                 dto.Email,
-                dto.Password,
-                dto.Role
+                dto.Password
             );
 
             var validator = new RegisterUserValidator();
