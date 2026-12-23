@@ -23,7 +23,7 @@ public class UsersController : ControllerBase
 
     [HttpGet]
     [ProducesResponseType(typeof(List<UserDto>), StatusCodes.Status200OK)]
-    [Authorize]
+    [Authorize(Roles = "admin")]
     public async Task<ActionResult<List<UserDto>>> GetAllUsers()
     {
         var query = new GetAllUsersQuery();

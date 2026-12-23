@@ -51,7 +51,7 @@ public class SchedulesController : ControllerBase
     [HttpPost]
     [ProducesResponseType(typeof(ScheduleDto), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    [Authorize]
+    [Authorize(Roles = "admin")]
     public async Task<ActionResult<ScheduleDto>> CreateSchedule([FromBody] CreateScheduleDto dto)
     {
         try
@@ -88,7 +88,7 @@ public class SchedulesController : ControllerBase
     [ProducesResponseType(typeof(ScheduleDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    [Authorize]
+    [Authorize(Roles = "admin")]
     public async Task<ActionResult<ScheduleDto>> UpdateSchedule(Guid id, [FromBody] UpdateScheduleDto dto)
     {
         try
@@ -125,7 +125,7 @@ public class SchedulesController : ControllerBase
     [HttpDelete("{id}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    [Authorize]
+    [Authorize(Roles = "admin")]
     public async Task<ActionResult> DeleteSchedule(Guid id)
     {
         try
