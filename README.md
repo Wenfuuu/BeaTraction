@@ -173,6 +173,14 @@ The Redis Lua script that guards capacity is the key reason these numbers hold: 
 
 > Note: these results were recorded on a single developer machine. Production throughput will vary with hardware and network conditions.
 
+## Tests
+
+The API tests start their own PostgreSQL and Redis containers, so they need Docker and the .NET 8 SDK:
+
+```bash
+dotnet test
+```
+
 ## Stress Testing
 
 Load test scripts are in `stress-tests/`:
