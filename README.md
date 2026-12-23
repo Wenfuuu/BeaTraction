@@ -179,8 +179,12 @@ Load test scripts are in `stress-tests/`:
 
 ```bash
 cd stress-tests
-npm install
-node registration-stress-test.js    # Sustained load
-node registration-spike-test.js     # Spike traffic
-node registration-extreme-test.js   # Extreme concurrency
+export SCHEDULE_ATTRACTION_ID=<id of an empty schedule attraction>
+export EXPECTED_CAPACITY=100          # capacity of that attraction
+k6 run registration-stress-test.js    # Sustained load
+k6 run registration-spike-test.js     # Spike traffic
+k6 run registration-extreme-test.js   # Extreme concurrency
 ```
+
+Registration needs a login, so each script first signs up and logs in `USER_COUNT` normal users (default: twice the capacity).
+Use a new schedule attraction for each run.

@@ -1,10 +1,14 @@
 import http from 'k6/http';
 import { check, sleep } from 'k6';
+import exec from 'k6/execution';
 import { Counter, Trend } from 'k6/metrics';
+import { createUserTokens } from './users.js';
 
 const BASE_URL = __ENV.BASE_URL || 'http://localhost:5271';
 const SCHEDULE_ATTRACTION_ID = __ENV.SCHEDULE_ATTRACTION_ID || '3fa85f64-5717-4562-b3fc-2c963f66afa6';
 const EXPECTED_CAPACITY = parseInt(__ENV.EXPECTED_CAPACITY || '100');
+// More users than slots, so the test can prove that nobody gets in after the last slot is taken
+const USER_COUNT = parseInt(__ENV.USER_COUNT || String(EXPECTED_CAPACITY * 2));
 
 const successCounter = new Counter('registrations_success');
 const failureCounter = new Counter('registrations_failed');
@@ -14,6 +18,7 @@ const otherErrorCounter = new Counter('registrations_other_error');
 const responseTime = new Trend('registration_response_time');
 
 export const options = {
+  setupTimeout: '5m',
   scenarios: {
     // Simulates high concurrency - 100 users/sec trying to register simultaneously
     capacity_stress_test: {
@@ -28,25 +33,16 @@ export const options = {
   
   thresholds: {
     // Performance thresholds
-    'http_req_duration': ['p(95)<1500', 'p(99)<2000'], // 95% < 1.5s, 99% < 2s
+    'http_req_duration{name:CreateRegistration}': ['p(95)<1500', 'p(99)<2000'], // 95% < 1.5s, 99% < 2s
     'http_req_failed{expected:false}': ['rate<0.01'],  // Less than 1% unexpected failures
     'registrations_success': [`count<=${EXPECTED_CAPACITY + 5}`], // Allow small buffer for race conditions
   },
 };
 
-function generateGuid() {
-  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
-    const r = Math.random() * 16 | 0;
-    const v = c === 'x' ? r : (r & 0x3 | 0x8);
-    return v.toString(16);
-  });
-}
-
-export default function () {
-  const uniqueUserId = generateGuid();
+export default function (data) {
+  const token = data.tokens[exec.scenario.iterationInTest % data.tokens.length];
   
   const payload = JSON.stringify({
-    userId: uniqueUserId,
     scheduleAttractionId: SCHEDULE_ATTRACTION_ID,
     registeredAt: new Date().toISOString()
   });
@@ -54,6 +50,7 @@ export default function () {
   const params = {
     headers: {
       'Content-Type': 'application/json',
+      'Authorization': `Bearer ${token}`,
     },
     tags: { name: 'CreateRegistration' },
   };
@@ -136,6 +133,7 @@ export function setup() {
   }
   
   return {
+    tokens: createUserTokens(BASE_URL, USER_COUNT),
     startTime: new Date().toISOString(),
   };
 }
