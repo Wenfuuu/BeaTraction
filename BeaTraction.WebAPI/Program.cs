@@ -4,6 +4,7 @@ using BeaTraction.Application.Telemetry;
 using BeaTraction.Infrastructure;
 using BeaTraction.Infrastructure.Hubs;
 using BeaTraction.Infrastructure.Persistence;
+using BeaTraction.Infrastructure.Services;
 using DotNetEnv;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
@@ -165,6 +166,11 @@ using (var scope = app.Services.CreateScope())
 {
     var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     context.Database.EnsureCreated();
+
+    var adminSeeder = scope.ServiceProvider.GetRequiredService<AdminSeeder>();
+    await adminSeeder.SeedAsync(
+        Environment.GetEnvironmentVariable("ADMIN_EMAIL"),
+        Environment.GetEnvironmentVariable("ADMIN_PASSWORD"));
     
     var minioService = scope.ServiceProvider.GetRequiredService<IMinioService>();
     await minioService.EnsureBucketExistsAsync();

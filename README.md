@@ -84,6 +84,10 @@ JWT_ISSUER=
 JWT_AUDIENCE=
 JWT_EXPIRATION_MINUTES=
 
+# First admin (set both or neither)
+ADMIN_EMAIL=
+ADMIN_PASSWORD=
+
 # MinIO
 MINIO_ROOT_USER=
 MINIO_ROOT_PASSWORD=
@@ -93,6 +97,12 @@ MINIO_BUCKET_NAME=
 VITE_API_URL=
 VITE_API_BASE_URL=
 ```
+
+### First admin
+
+Public sign-up only creates normal users.
+Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` (12+ characters) to create the first admin when the backend starts.
+If the email is already registered, the account is left as it is.
 
 ## Architecture
 

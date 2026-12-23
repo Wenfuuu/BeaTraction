@@ -16,6 +16,9 @@ namespace BeaTraction.Tests;
 public class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
 {
     private const string Password = "test-password";
+    private const string AdminEmail = "admin@example.test";
+
+    private readonly string _adminPassword = Guid.NewGuid().ToString();
 
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder()
         .WithImage("postgres:17")
@@ -39,6 +42,8 @@ public class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
         SetEnvironment("POSTGRES_PASSWORD", database.Password);
         SetEnvironment("REDIS_HOST", _redis.Hostname);
         SetEnvironment("REDIS_PORT", _redis.GetMappedPublicPort(6379).ToString());
+        SetEnvironment("ADMIN_EMAIL", AdminEmail);
+        SetEnvironment("ADMIN_PASSWORD", _adminPassword);
         SetEnvironment("JWT_SECRET", Convert.ToHexString(RandomNumberGenerator.GetBytes(32)));
     }
 
@@ -62,7 +67,10 @@ public class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
         return await LogInAsync(email, Password);
     }
 
-    protected async Task<(HttpClient Client, UserDto User)> LogInAsync(string email, string password)
+    public Task<(HttpClient Client, UserDto User)> LogInAsAdminAsync() =>
+        LogInAsync(AdminEmail, _adminPassword);
+
+    private async Task<(HttpClient Client, UserDto User)> LogInAsync(string email, string password)
     {
         var client = CreateClient();
         var response = await client.PostAsJsonAsync("/api/users/login", new { email, password });
