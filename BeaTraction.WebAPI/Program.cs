@@ -41,30 +41,32 @@ builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 
 // OpenTelemetry — traces, metrics, logs via OTLP
-var otlpEndpoint = Environment.GetEnvironmentVariable("OTEL_EXPORTER_OTLP_ENDPOINT")
-    ?? "http://localhost:4317";
+var otlpEndpoint = Environment.GetEnvironmentVariable("OTEL_EXPORTER_OTLP_ENDPOINT");
 
-builder.Services.AddOpenTelemetry()
-    .ConfigureResource(r => r.AddService(AppTelemetry.ServiceName))
-    .WithTracing(t => t
-        .AddSource(AppTelemetry.ServiceName)
-        .AddAspNetCoreInstrumentation(o => o.RecordException = true)
-        .AddHttpClientInstrumentation()
-        .AddEntityFrameworkCoreInstrumentation()
-        .AddRedisInstrumentation()  // resolves IConnectionMultiplexer from DI
-        .AddOtlpExporter(o => o.Endpoint = new Uri(otlpEndpoint)))
-    .WithMetrics(m => m
-        .AddAspNetCoreInstrumentation()
-        .AddHttpClientInstrumentation()
-        .AddRuntimeInstrumentation()
-        .AddOtlpExporter(o => o.Endpoint = new Uri(otlpEndpoint)));
-
-builder.Logging.AddOpenTelemetry(log =>
+if (!string.IsNullOrEmpty(otlpEndpoint))
 {
-    log.IncludeFormattedMessage = true;
-    log.IncludeScopes = true;
-    log.AddOtlpExporter(o => o.Endpoint = new Uri(otlpEndpoint));
-});
+    builder.Services.AddOpenTelemetry()
+        .ConfigureResource(r => r.AddService(AppTelemetry.ServiceName))
+        .WithTracing(t => t
+            .AddSource(AppTelemetry.ServiceName)
+            .AddAspNetCoreInstrumentation(o => o.RecordException = true)
+            .AddHttpClientInstrumentation()
+            .AddEntityFrameworkCoreInstrumentation()
+            .AddRedisInstrumentation()  // resolves IConnectionMultiplexer from DI
+            .AddOtlpExporter(o => o.Endpoint = new Uri(otlpEndpoint)))
+        .WithMetrics(m => m
+            .AddAspNetCoreInstrumentation()
+            .AddHttpClientInstrumentation()
+            .AddRuntimeInstrumentation()
+            .AddOtlpExporter(o => o.Endpoint = new Uri(otlpEndpoint)));
+
+    builder.Logging.AddOpenTelemetry(log =>
+    {
+        log.IncludeFormattedMessage = true;
+        log.IncludeScopes = true;
+        log.AddOtlpExporter(o => o.Endpoint = new Uri(otlpEndpoint));
+    });
+}
 
 // Add JWT Authentication
 var jwtSecret = Environment.GetEnvironmentVariable("JWT_SECRET") 

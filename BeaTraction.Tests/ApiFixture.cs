@@ -13,12 +13,14 @@ public class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
 {
     public const string Password = "test-password";
     private const string AdminEmail = "admin@example.test";
+    private const string DatabasePassword = "semi;colon='quote'";
     private const string StorageKey = "test-storage";
 
     private readonly string _adminPassword = Guid.NewGuid().ToString();
 
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder()
         .WithImage("postgres:17")
+        .WithPassword(DatabasePassword)
         .Build();
 
     private readonly IContainer _redis = new ContainerBuilder()
@@ -41,12 +43,11 @@ public class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
     {
         await Task.WhenAll(_postgres.StartAsync(), _redis.StartAsync(), _minio.StartAsync());
 
-        var database = new Npgsql.NpgsqlConnectionStringBuilder(_postgres.GetConnectionString());
-        SetEnvironment("DB_HOST", database.Host);
-        SetEnvironment("DB_PORT", database.Port.ToString());
-        SetEnvironment("POSTGRES_DB", database.Database);
-        SetEnvironment("POSTGRES_USER", database.Username);
-        SetEnvironment("POSTGRES_PASSWORD", database.Password);
+        SetEnvironment("DB_HOST", _postgres.Hostname);
+        SetEnvironment("DB_PORT", _postgres.GetMappedPublicPort(5432).ToString());
+        SetEnvironment("POSTGRES_DB", "postgres");
+        SetEnvironment("POSTGRES_USER", "postgres");
+        SetEnvironment("POSTGRES_PASSWORD", DatabasePassword);
         SetEnvironment("REDIS_HOST", _redis.Hostname);
         SetEnvironment("REDIS_PORT", _redis.GetMappedPublicPort(6379).ToString());
         SetEnvironment("S3_BUCKET_NAME", "images");
