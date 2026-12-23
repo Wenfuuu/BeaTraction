@@ -41,4 +41,32 @@ public class UserTests(ApiFixture api)
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         Assert.Equal("user", user!.Role);
     }
+
+    [Theory]
+    [InlineData(null, true)]
+    [InlineData("", true)]
+    [InlineData("false", false)]
+    public async Task Auth_cookie_is_secure_unless_disabled(string? setting, bool expectedSecure)
+    {
+        Environment.SetEnvironmentVariable("AUTH_COOKIE_SECURE", setting);
+        try
+        {
+            var (_, user) = await api.SignUpAsync();
+
+            var response = await api.CreateClient().PostAsJsonAsync("/api/users/login", new
+            {
+                email = user.Email,
+                password = ApiFixture.Password
+            });
+
+            var cookie = Assert.Single(response.Headers.GetValues("Set-Cookie"));
+            Assert.StartsWith("authToken=", cookie);
+            Assert.Contains("httponly", cookie);
+            Assert.Equal(expectedSecure, cookie.Contains("; secure"));
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("AUTH_COOKIE_SECURE", null);
+        }
+    }
 }

@@ -92,13 +92,8 @@ public class UsersController : ControllerBase
                 ? minutes 
                 : 60;
 
-            var cookieOptions = new CookieOptions
-            {
-                HttpOnly = true,
-                Secure = false,
-                SameSite = SameSiteMode.Strict,
-                Expires = DateTimeOffset.UtcNow.AddMinutes(expirationMinutes)
-            };
+            var cookieOptions = CreateAuthCookieOptions();
+            cookieOptions.Expires = DateTimeOffset.UtcNow.AddMinutes(expirationMinutes);
             
             Response.Cookies.Append("authToken", response.Token, cookieOptions);
             
@@ -118,7 +113,7 @@ public class UsersController : ControllerBase
     [ProducesResponseType(StatusCodes.Status200OK)]
     public ActionResult Logout()
     {
-        Response.Cookies.Delete("authToken");
+        Response.Cookies.Delete("authToken", CreateAuthCookieOptions());
         
         return Ok(new { message = "Logged out successfully" });
     }
@@ -153,4 +148,11 @@ public class UsersController : ControllerBase
             return BadRequest(new { message = ex.Message });
         }
     }
+
+    private static CookieOptions CreateAuthCookieOptions() => new()
+    {
+        HttpOnly = true,
+        Secure = Environment.GetEnvironmentVariable("AUTH_COOKIE_SECURE") != "false",
+        SameSite = SameSiteMode.Strict
+    };
 }

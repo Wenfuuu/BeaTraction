@@ -15,7 +15,7 @@ namespace BeaTraction.Tests;
 
 public class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
 {
-    private const string Password = "test-password";
+    public const string Password = "test-password";
     private const string AdminEmail = "admin@example.test";
 
     private readonly string _adminPassword = Guid.NewGuid().ToString();

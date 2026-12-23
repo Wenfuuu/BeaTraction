@@ -84,6 +84,9 @@ JWT_ISSUER=
 JWT_AUDIENCE=
 JWT_EXPIRATION_MINUTES=
 
+# Local HTTP only: remove it or set true behind HTTPS
+AUTH_COOKIE_SECURE=false
+
 # First admin (set both or neither)
 ADMIN_EMAIL=
 ADMIN_PASSWORD=
