@@ -4,14 +4,19 @@ using BeaTraction.Application.Telemetry;
 using BeaTraction.Infrastructure;
 using BeaTraction.Infrastructure.Hubs;
 using BeaTraction.Infrastructure.Persistence;
+using BeaTraction.Infrastructure.Services;
+using BeaTraction.WebAPI.Health;
 using DotNetEnv;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using OpenTelemetry.Logs;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
+using System.Security.Claims;
 using System.Text;
 
 if (File.Exists(".env"))
@@ -36,30 +41,32 @@ builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 
 // OpenTelemetry — traces, metrics, logs via OTLP
-var otlpEndpoint = Environment.GetEnvironmentVariable("OTEL_EXPORTER_OTLP_ENDPOINT")
-    ?? "http://localhost:4317";
+var otlpEndpoint = Environment.GetEnvironmentVariable("OTEL_EXPORTER_OTLP_ENDPOINT");
 
-builder.Services.AddOpenTelemetry()
-    .ConfigureResource(r => r.AddService(AppTelemetry.ServiceName))
-    .WithTracing(t => t
-        .AddSource(AppTelemetry.ServiceName)
-        .AddAspNetCoreInstrumentation(o => o.RecordException = true)
-        .AddHttpClientInstrumentation()
-        .AddEntityFrameworkCoreInstrumentation()
-        .AddRedisInstrumentation()  // resolves IConnectionMultiplexer from DI
-        .AddOtlpExporter(o => o.Endpoint = new Uri(otlpEndpoint)))
-    .WithMetrics(m => m
-        .AddAspNetCoreInstrumentation()
-        .AddHttpClientInstrumentation()
-        .AddRuntimeInstrumentation()
-        .AddOtlpExporter(o => o.Endpoint = new Uri(otlpEndpoint)));
-
-builder.Logging.AddOpenTelemetry(log =>
+if (!string.IsNullOrEmpty(otlpEndpoint))
 {
-    log.IncludeFormattedMessage = true;
-    log.IncludeScopes = true;
-    log.AddOtlpExporter(o => o.Endpoint = new Uri(otlpEndpoint));
-});
+    builder.Services.AddOpenTelemetry()
+        .ConfigureResource(r => r.AddService(AppTelemetry.ServiceName))
+        .WithTracing(t => t
+            .AddSource(AppTelemetry.ServiceName)
+            .AddAspNetCoreInstrumentation(o => o.RecordException = true)
+            .AddHttpClientInstrumentation()
+            .AddEntityFrameworkCoreInstrumentation()
+            .AddRedisInstrumentation()  // resolves IConnectionMultiplexer from DI
+            .AddOtlpExporter(o => o.Endpoint = new Uri(otlpEndpoint)))
+        .WithMetrics(m => m
+            .AddAspNetCoreInstrumentation()
+            .AddHttpClientInstrumentation()
+            .AddRuntimeInstrumentation()
+            .AddOtlpExporter(o => o.Endpoint = new Uri(otlpEndpoint)));
+
+    builder.Logging.AddOpenTelemetry(log =>
+    {
+        log.IncludeFormattedMessage = true;
+        log.IncludeScopes = true;
+        log.AddOtlpExporter(o => o.Endpoint = new Uri(otlpEndpoint));
+    });
+}
 
 // Add JWT Authentication
 var jwtSecret = Environment.GetEnvironmentVariable("JWT_SECRET") 
@@ -99,6 +106,15 @@ builder.Services.AddAuthentication(options =>
             if (string.IsNullOrEmpty(context.Token))
             {
                 context.Token = context.Request.Cookies["authToken"];
+            }
+            return Task.CompletedTask;
+        },
+        OnTokenValidated = context =>
+        {
+            // Tokens issued before the user id was added carry the email as subject.
+            if (!Guid.TryParse(context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier), out _))
+            {
+                context.Fail("Token has no user id");
             }
             return Task.CompletedTask;
         }
@@ -158,16 +174,37 @@ builder.Services.AddCors(options =>
 
 builder.Services.AddSignalR();
 
+builder.Services.AddHealthChecks()
+    .AddCheck<DatabaseHealthCheck>("database")
+    .AddCheck<RedisHealthCheck>("redis");
+
+var trustedProxyNetwork = Environment.GetEnvironmentVariable("TRUSTED_PROXY_NETWORK");
+if (!string.IsNullOrEmpty(trustedProxyNetwork))
+{
+    builder.Services.Configure<ForwardedHeadersOptions>(options =>
+    {
+        options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+        options.KnownProxies.Clear();
+        options.KnownNetworks.Clear();
+        options.KnownNetworks.Add(Microsoft.AspNetCore.HttpOverrides.IPNetwork.Parse(trustedProxyNetwork));
+    });
+}
+
 var app = builder.Build();
 
-// Ensure database is created and migrated
+// Apply pending migrations and prepare storage
 using (var scope = app.Services.CreateScope())
 {
     var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    context.Database.EnsureCreated();
+    context.Database.Migrate();
+
+    var adminSeeder = scope.ServiceProvider.GetRequiredService<AdminSeeder>();
+    await adminSeeder.SeedAsync(
+        Environment.GetEnvironmentVariable("ADMIN_EMAIL"),
+        Environment.GetEnvironmentVariable("ADMIN_PASSWORD"));
     
-    var minioService = scope.ServiceProvider.GetRequiredService<IMinioService>();
-    await minioService.EnsureBucketExistsAsync();
+    var fileStorage = scope.ServiceProvider.GetRequiredService<IFileStorage>();
+    await fileStorage.EnsureBucketExistsAsync();
     Console.WriteLine("MinIO bucket initialized successfully");
 }
 
@@ -178,6 +215,11 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
+if (!string.IsNullOrEmpty(trustedProxyNetwork))
+{
+    app.UseForwardedHeaders();
+}
+
 app.UseHttpsRedirection();
 
 app.UseCors("AllowFrontend");
@@ -185,6 +227,9 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+app.MapHealthChecks("/health");
 app.MapHub<AttractionsHub>("/hubs/attractions");
 
 app.Run();
+
+public partial class Program;

@@ -51,7 +51,7 @@ public class AttractionsController : ControllerBase
     [HttpPost]
     [ProducesResponseType(typeof(AttractionDto), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    [Authorize]
+    [Authorize(Roles = "admin")]
     public async Task<ActionResult<AttractionDto>> CreateAttraction([FromForm] CreateAttractionDto dto)
     {
         try
@@ -89,7 +89,7 @@ public class AttractionsController : ControllerBase
     [ProducesResponseType(typeof(AttractionDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    [Authorize]
+    [Authorize(Roles = "admin")]
     public async Task<ActionResult<AttractionDto>> UpdateAttraction(Guid id, [FromForm] UpdateAttractionDto dto)
     {
         try
@@ -127,7 +127,7 @@ public class AttractionsController : ControllerBase
     [HttpDelete("{id}")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    [Authorize]
+    [Authorize(Roles = "admin")]
     public async Task<ActionResult> DeleteAttraction(Guid id)
     {
         try

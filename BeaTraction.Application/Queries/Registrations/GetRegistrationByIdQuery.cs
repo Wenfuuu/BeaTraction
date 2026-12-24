@@ -3,4 +3,4 @@ using MediatR;
 
 namespace BeaTraction.Application.Queries.Registrations;
 
-public record GetRegistrationByIdQuery(Guid Id) : IRequest<RegistrationDto>;
+public record GetRegistrationByIdQuery(Guid Id, Guid RequestedBy, bool IsAdmin) : IRequest<RegistrationDto>;

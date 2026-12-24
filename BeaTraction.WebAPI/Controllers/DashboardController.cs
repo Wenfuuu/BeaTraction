@@ -1,5 +1,6 @@
 using BeaTraction.Application.DTOs.Dashboard.Response;
 using BeaTraction.Application.Queries.Dashboard;
+using BeaTraction.WebAPI.Extensions;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -19,7 +20,7 @@ public class DashboardController : ControllerBase
 
     [HttpGet("attraction-stats")]
     [ProducesResponseType(typeof(List<AttractionStatsDto>), StatusCodes.Status200OK)]
-    [Authorize]
+    [Authorize(Roles = "admin")]
     public async Task<ActionResult<List<AttractionStatsDto>>> GetAttractionStats()
     {
         var query = new GetAttractionStatsQuery();
@@ -32,6 +33,11 @@ public class DashboardController : ControllerBase
     [Authorize]
     public async Task<ActionResult<List<UserAttractionDto>>> GetUserAttractions(Guid userId)
     {
+        if (!User.CanAccessUser(userId))
+        {
+            return Forbid();
+        }
+
         var query = new GetUserAttractionsQuery(userId);
         var response = await _mediator.Send(query);
         return Ok(response);
@@ -39,7 +45,7 @@ public class DashboardController : ControllerBase
 
     [HttpGet("schedules-with-attractions")]
     [ProducesResponseType(typeof(List<ScheduleWithAttractionsDto>), StatusCodes.Status200OK)]
-    [Authorize]
+    [Authorize(Roles = "admin")]
     public async Task<ActionResult<List<ScheduleWithAttractionsDto>>> GetSchedulesWithAttractions()
     {
         var query = new GetSchedulesWithAttractionsQuery();

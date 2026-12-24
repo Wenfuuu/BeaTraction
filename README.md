@@ -84,15 +84,47 @@ JWT_ISSUER=
 JWT_AUDIENCE=
 JWT_EXPIRATION_MINUTES=
 
+# Network of the TLS proxy (CIDR), empty without one
+TRUSTED_PROXY_NETWORK=
+
+# Local HTTP only: remove it or set true behind HTTPS
+AUTH_COOKIE_SECURE=false
+
+# First admin (set both or neither)
+ADMIN_EMAIL=
+ADMIN_PASSWORD=
+
 # MinIO
 MINIO_ROOT_USER=
 MINIO_ROOT_PASSWORD=
-MINIO_BUCKET_NAME=
+
+# Image storage
+S3_BUCKET_NAME=
+S3_SERVICE_URL=http://minio:9000      # local MinIO only, empty on AWS
+S3_PUBLIC_URL=http://localhost:9000   # address the browser uses, empty on AWS
 
 # Frontend
 VITE_API_URL=
 VITE_API_BASE_URL=
 ```
+
+### Database schema
+
+The backend creates and updates the schema with EF Core migrations when it starts.
+A database created before migrations were used fails with `relation "attractions" already exists`.
+Reset it once with `docker compose down -v`, which deletes all local data.
+
+### Image storage
+
+Images live in a private bucket, and the API returns links that expire after 1 hour.
+The same S3 client serves local MinIO and AWS.
+On AWS, leave `S3_SERVICE_URL` and `S3_PUBLIC_URL` empty and set `AWS_REGION`: credentials then come from the instance role.
+
+### First admin
+
+Public sign-up only creates normal users.
+Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` (12+ characters) to create the first admin when the backend starts.
+If the email is already registered, the account is left as it is.
 
 ## Architecture
 
@@ -146,6 +178,8 @@ Clients connect to `/hubs/attractions` (SignalR) and join a group per attraction
 
 Full interactive documentation available at `http://localhost:5271/swagger` when running in development.
 
+`GET /health` returns 200 when PostgreSQL and Redis are reachable, otherwise 503.
+
 ## Performance
 
 The registration endpoint was stress tested with [k6](https://k6.io) against a locally running Docker stack. All three test scenarios passed with **zero overbooking**.
@@ -160,14 +194,26 @@ The Redis Lua script that guards capacity is the key reason these numbers hold: 
 
 > Note: these results were recorded on a single developer machine. Production throughput will vary with hardware and network conditions.
 
+## Tests
+
+The API tests start their own PostgreSQL and Redis containers, so they need Docker and the .NET 8 SDK:
+
+```bash
+dotnet test
+```
+
 ## Stress Testing
 
 Load test scripts are in `stress-tests/`:
 
 ```bash
 cd stress-tests
-npm install
-node registration-stress-test.js    # Sustained load
-node registration-spike-test.js     # Spike traffic
-node registration-extreme-test.js   # Extreme concurrency
+export SCHEDULE_ATTRACTION_ID=<id of an empty schedule attraction>
+export EXPECTED_CAPACITY=100          # capacity of that attraction
+k6 run registration-stress-test.js    # Sustained load
+k6 run registration-spike-test.js     # Spike traffic
+k6 run registration-extreme-test.js   # Extreme concurrency
 ```
+
+Registration needs a login, so each script first signs up and logs in `USER_COUNT` normal users (default: twice the capacity).
+Use a new schedule attraction for each run.

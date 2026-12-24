@@ -34,18 +34,13 @@ export const authService = {
   },
 
   async register(credentials: RegisterCredentials): Promise<AuthResponse> {
-    const registrationData = {
-      ...credentials,
-      role: credentials.role || "user",
-    };
-
     const response = await fetch(API_ENDPOINTS.auth.register, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
       },
       credentials: "include",
-      body: JSON.stringify(registrationData),
+      body: JSON.stringify(credentials),
     });
 
     if (!response.ok) {

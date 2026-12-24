@@ -18,10 +18,5 @@ public class RegisterUserValidator : AbstractValidator<RegisterUserCommand>
         RuleFor(x => x.Password)
             .NotEmpty().WithMessage("Password is required")
             .MinimumLength(6).WithMessage("Password must be at least 6 characters");
-
-        RuleFor(x => x.Role)
-            .NotEmpty().WithMessage("Role is required")
-            .Must(role => role is "user" or "admin")
-            .WithMessage("Role must be either 'user' or 'admin'");
     }
 }

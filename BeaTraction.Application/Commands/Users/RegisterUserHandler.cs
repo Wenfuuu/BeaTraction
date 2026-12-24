@@ -31,7 +31,7 @@ public class RegisterUserHandler : IRequestHandler<RegisterUserCommand, UserDto>
             Name = request.Name,
             Email = request.Email,
             Password = passwordHash,
-            Role = request.Role,
+            Role = "user",
             CreatedAt = DateTime.UtcNow,
             RowVersion = 1
         };

@@ -4,7 +4,6 @@ import { Link, useNavigate } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   Card,
   CardContent,
@@ -28,7 +27,6 @@ export default function RegisterPage() {
     email: "",
     password: "",
     confirmPassword: "",
-    role: "user",
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isLoading, setIsLoading] = useState(false);
@@ -193,26 +191,6 @@ export default function RegisterPage() {
               {errors.confirmPassword && (
                 <p className="text-sm text-red-500">{errors.confirmPassword}</p>
               )}
-            </div>
-
-            <div className="flex items-center space-x-2">
-              <Checkbox
-                id="isAdmin"
-                checked={formData.role === "admin"}
-                onCheckedChange={(checked: boolean) => {
-                  setFormData((prev) => ({
-                    ...prev,
-                    role: checked ? "admin" : "user",
-                  }));
-                }}
-                disabled={isLoading}
-              />
-              <Label
-                htmlFor="isAdmin"
-                className="text-sm font-normal cursor-pointer"
-              >
-                Register as Admin
-              </Label>
             </div>
           </CardContent>
 

@@ -12,6 +12,7 @@ BeaTraction.Domain/bin
 BeaTraction.Domain/obj
 BeaTraction.Infrastructure/bin
 BeaTraction.Infrastructure/obj
+BeaTraction.Tests
 
 *.db
 *.db-shm

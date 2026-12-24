@@ -50,10 +50,10 @@ public class CreateRegistrationHandler : IRequestHandler<CreateRegistrationComma
             throw new InvalidOperationException("Attraction capacity is not set");
         }
 
-        var existingRegistration = scheduleAttraction.Registrations?
-            .FirstOrDefault(r => r.UserId == request.UserId);
-        
-        if (existingRegistration != null)
+        var alreadyRegistered = await _registrationRepository.UserAlreadyRegisteredAsync(
+            request.UserId, request.ScheduleAttractionId, cancellationToken);
+
+        if (alreadyRegistered)
         {
             throw new InvalidOperationException("Registration failed: You have already registered for this schedule.");
         }
@@ -63,8 +63,9 @@ public class CreateRegistrationHandler : IRequestHandler<CreateRegistrationComma
         var counterExists = await _cacheService.GetStringAsync(registrationKey);
         if (string.IsNullOrEmpty(counterExists))
         {
-            var actualCount = scheduleAttraction.Registrations?.Count ?? 0;
-            await _cacheService.SetStringAsync(
+            var actualCount = await _registrationRepository.CountByScheduleAttractionIdAsync(
+                request.ScheduleAttractionId, cancellationToken);
+            await _cacheService.SetIfNotExistsAsync(
                 registrationKey, 
                 actualCount.ToString(), 
                 TimeSpan.FromHours(24)

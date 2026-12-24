@@ -1,7 +1,5 @@
-using BeaTraction.Application.Common;
 using BeaTraction.Application.DTOs.Attractions.Response;
 using BeaTraction.Application.Interfaces;
-using BeaTraction.Domain.Entities;
 using BeaTraction.Domain.Events.Attractions;
 using BeaTraction.Domain.Interfaces;
 using MediatR;
@@ -12,21 +10,18 @@ public class UpdateAttractionHandler : IRequestHandler<UpdateAttractionCommand, 
 {
     private readonly IAttractionRepository _attractionRepository;
     private readonly IScheduleAttractionRepository _scheduleAttractionRepository;
-    private readonly IMinioService _minioService;
-    private readonly ICacheService _cacheService;
+    private readonly IFileStorage _fileStorage;
     private readonly IPublisher _publisher;
 
     public UpdateAttractionHandler(
         IAttractionRepository attractionRepository,
         IScheduleAttractionRepository scheduleAttractionRepository,
-        IMinioService minioService,
-        ICacheService cacheService,
+        IFileStorage fileStorage,
         IPublisher publisher)
     {
         _attractionRepository = attractionRepository;
         _scheduleAttractionRepository = scheduleAttractionRepository;
-        _minioService = minioService;
-        _cacheService = cacheService;
+        _fileStorage = fileStorage;
         _publisher = publisher;
     }
 
@@ -40,11 +35,10 @@ public class UpdateAttractionHandler : IRequestHandler<UpdateAttractionCommand, 
 
         var oldCapacity = attraction.Capacity;
 
-        List<ScheduleAttraction>? affectedScheduleAttractions = null;
         if (oldCapacity != request.Capacity)
         {
             var scheduleAttractions = await _scheduleAttractionRepository.GetAllAsync(cancellationToken);
-            affectedScheduleAttractions = scheduleAttractions
+            var affectedScheduleAttractions = scheduleAttractions
                 .Where(sa => sa.AttractionId == request.Id)
                 .ToList();
 
@@ -61,17 +55,12 @@ public class UpdateAttractionHandler : IRequestHandler<UpdateAttractionCommand, 
             }
         }
 
+        string? replacedImageKey = null;
         if (request.Image != null && request.Image.Length > 0)
         {
-            if (!string.IsNullOrEmpty(attraction.ImageUrl))
-            {
-                var oldFileName = attraction.ImageUrl.Split('/').Last();
-                await _minioService.DeleteFileAsync(oldFileName);
-            }
-
             await using var stream = request.Image.OpenReadStream();
-            var fileName = await _minioService.UploadFileAsync(stream, request.Image.FileName, request.Image.ContentType);
-            attraction.ImageUrl = await _minioService.GetFileUrlAsync(fileName);
+            replacedImageKey = attraction.ImageKey;
+            attraction.ImageKey = await _fileStorage.UploadFileAsync(stream, request.Image.FileName, request.Image.ContentType);
         }
 
         attraction.Name = request.Name;
@@ -80,22 +69,9 @@ public class UpdateAttractionHandler : IRequestHandler<UpdateAttractionCommand, 
 
         await _attractionRepository.UpdateAsync(attraction, cancellationToken);
 
-        // reset redis counter if capacity changed
-        if (oldCapacity != request.Capacity && affectedScheduleAttractions != null)
+        if (!string.IsNullOrEmpty(replacedImageKey))
         {
-            // Re-fetch to get actual current counts
-            var updatedScheduleAttractions = await _scheduleAttractionRepository.GetAllAsync(cancellationToken);
-            var updatedAffected = updatedScheduleAttractions
-                .Where(sa => sa.AttractionId == request.Id)
-                .ToList();
-
-            foreach (var sa in updatedAffected)
-            {
-                var registrationKey = CacheKeys.GetRegistrationCount(sa.Id);
-                var actualCount = sa.Registrations?.Count ?? 0;
-            
-                await _cacheService.SetStringAsync(registrationKey, actualCount.ToString(), TimeSpan.FromHours(24));
-            }
+            await _fileStorage.DeleteFileAsync(replacedImageKey);
         }
 
         var domainEvent = new AttractionUpdatedEvent(
@@ -110,7 +86,7 @@ public class UpdateAttractionHandler : IRequestHandler<UpdateAttractionCommand, 
             Id = attraction.Id,
             Name = attraction.Name,
             Description = attraction.Description,
-            ImageUrl = attraction.ImageUrl,
+            ImageUrl = _fileStorage.GetFileUrl(attraction.ImageKey),
             Capacity = attraction.Capacity,
             CreatedAt = attraction.CreatedAt
         };

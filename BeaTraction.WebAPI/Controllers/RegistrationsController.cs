@@ -2,6 +2,7 @@
 using BeaTraction.Application.DTOs.Registrations.Request;
 using BeaTraction.Application.DTOs.Registrations.Response;
 using BeaTraction.Application.Queries.Registrations;
+using BeaTraction.WebAPI.Extensions;
 using FluentValidation;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -22,7 +23,7 @@ public class RegistrationsController : ControllerBase
 
     [HttpGet]
     [ProducesResponseType(typeof(List<RegistrationDto>), StatusCodes.Status200OK)]
-    [Authorize]
+    [Authorize(Roles = "admin")]
     public async Task<ActionResult<List<RegistrationDto>>> GetAllRegistrations()
     {
         var query = new GetAllRegistrationsQuery();
@@ -36,9 +37,16 @@ public class RegistrationsController : ControllerBase
     [Authorize]
     public async Task<ActionResult<RegistrationDto>> GetRegistrationById(Guid id)
     {
-        var query = new GetRegistrationByIdQuery(id);
-        var response = await _mediator.Send(query);
-        return Ok(response);
+        try
+        {
+            var query = new GetRegistrationByIdQuery(id, User.GetUserId(), User.IsAdmin());
+            var response = await _mediator.Send(query);
+            return Ok(response);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
     }
 
     [HttpGet("user/{userId}")]
@@ -46,6 +54,11 @@ public class RegistrationsController : ControllerBase
     [Authorize]
     public async Task<ActionResult<List<RegistrationDto>>> GetRegistrationsByUserId(Guid userId)
     {
+        if (!User.CanAccessUser(userId))
+        {
+            return Forbid();
+        }
+
         var query = new GetRegistrationsByUserIdQuery(userId);
         var response = await _mediator.Send(query);
         return Ok(response);
@@ -54,13 +67,13 @@ public class RegistrationsController : ControllerBase
     [HttpPost]
     [ProducesResponseType(typeof(RegistrationDto), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    // [Authorize]
+    [Authorize]
     public async Task<ActionResult<RegistrationDto>> CreateRegistration([FromBody] CreateRegistrationDto dto)
     {
         try
         {
             var command = new CreateRegistrationCommand(
-                dto.UserId,
+                User.GetUserId(),
                 dto.ScheduleAttractionId,
                 dto.RegisteredAt
             );
@@ -95,7 +108,7 @@ public class RegistrationsController : ControllerBase
     {
         try
         {
-            var command = new DeleteRegistrationCommand(id);
+            var command = new DeleteRegistrationCommand(id, User.GetUserId(), User.IsAdmin());
 
             var validator = new DeleteRegistrationValidator();
             var validationResult = await validator.ValidateAsync(command);
@@ -115,7 +128,7 @@ public class RegistrationsController : ControllerBase
         }
         catch (InvalidOperationException ex)
         {
-            return BadRequest(new { message = ex.Message });
+            return NotFound(new { message = ex.Message });
         }
     }
 }

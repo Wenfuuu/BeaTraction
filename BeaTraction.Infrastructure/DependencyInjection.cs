@@ -6,6 +6,7 @@ using BeaTraction.Infrastructure.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 using StackExchange.Redis;
 
 namespace BeaTraction.Infrastructure;
@@ -86,7 +87,8 @@ public static class DependencyInjection
 
         // services
         services.AddScoped<IJwtService, JwtService>();
-        services.AddSingleton<IMinioService, MinioService>();
+        services.AddScoped<AdminSeeder>();
+        services.AddSingleton<IFileStorage, S3FileStorage>();
         services.AddSingleton<ICacheService, RedisCacheService>();
         services.AddScoped<IRealtimeNotificationService, SignalRNotificationService>();
 
@@ -101,6 +103,13 @@ public static class DependencyInjection
         var username = Environment.GetEnvironmentVariable("POSTGRES_USER") ?? "postgres";
         var password = Environment.GetEnvironmentVariable("POSTGRES_PASSWORD") ?? "postgres";
 
-        return $"Host={host};Port={port};Database={database};Username={username};Password={password}";
+        return new NpgsqlConnectionStringBuilder
+        {
+            Host = host,
+            Port = int.Parse(port),
+            Database = database,
+            Username = username,
+            Password = password
+        }.ConnectionString;
     }
 }

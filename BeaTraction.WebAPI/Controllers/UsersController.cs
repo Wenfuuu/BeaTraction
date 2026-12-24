@@ -23,7 +23,7 @@ public class UsersController : ControllerBase
 
     [HttpGet]
     [ProducesResponseType(typeof(List<UserDto>), StatusCodes.Status200OK)]
-    [Authorize]
+    [Authorize(Roles = "admin")]
     public async Task<ActionResult<List<UserDto>>> GetAllUsers()
     {
         var query = new GetAllUsersQuery();
@@ -41,8 +41,7 @@ public class UsersController : ControllerBase
             var command = new RegisterUserCommand(
                 dto.Name,
                 dto.Email,
-                dto.Password,
-                dto.Role
+                dto.Password
             );
 
             var validator = new RegisterUserValidator();
@@ -93,13 +92,8 @@ public class UsersController : ControllerBase
                 ? minutes 
                 : 60;
 
-            var cookieOptions = new CookieOptions
-            {
-                HttpOnly = true,
-                Secure = false,
-                SameSite = SameSiteMode.Strict,
-                Expires = DateTimeOffset.UtcNow.AddMinutes(expirationMinutes)
-            };
+            var cookieOptions = CreateAuthCookieOptions();
+            cookieOptions.Expires = DateTimeOffset.UtcNow.AddMinutes(expirationMinutes);
             
             Response.Cookies.Append("authToken", response.Token, cookieOptions);
             
@@ -119,7 +113,7 @@ public class UsersController : ControllerBase
     [ProducesResponseType(StatusCodes.Status200OK)]
     public ActionResult Logout()
     {
-        Response.Cookies.Delete("authToken");
+        Response.Cookies.Delete("authToken", CreateAuthCookieOptions());
         
         return Ok(new { message = "Logged out successfully" });
     }
@@ -154,4 +148,11 @@ public class UsersController : ControllerBase
             return BadRequest(new { message = ex.Message });
         }
     }
+
+    private static CookieOptions CreateAuthCookieOptions() => new()
+    {
+        HttpOnly = true,
+        Secure = Environment.GetEnvironmentVariable("AUTH_COOKIE_SECURE") != "false",
+        SameSite = SameSiteMode.Strict
+    };
 }

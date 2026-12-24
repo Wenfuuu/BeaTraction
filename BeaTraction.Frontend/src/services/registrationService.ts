@@ -27,7 +27,7 @@ export const registrationService = {
     return response.json();
   },
 
-  async create(data: { userId: string; scheduleAttractionId: string; registeredAt: string }): Promise<Registration> {
+  async create(data: { scheduleAttractionId: string; registeredAt: string }): Promise<Registration> {
     const response = await fetch(API_ENDPOINTS.registrations.create, {
       method: "POST",
       credentials: "include",

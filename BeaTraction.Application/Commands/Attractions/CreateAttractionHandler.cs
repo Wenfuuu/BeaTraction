@@ -10,28 +10,27 @@ namespace BeaTraction.Application.Commands.Attractions;
 public class CreateAttractionHandler : IRequestHandler<CreateAttractionCommand, AttractionDto>
 {
     private readonly IAttractionRepository _attractionRepository;
-    private readonly IMinioService _minioService;
+    private readonly IFileStorage _fileStorage;
     private readonly IPublisher _publisher;
 
     public CreateAttractionHandler(
         IAttractionRepository attractionRepository, 
-        IMinioService minioService,
+        IFileStorage fileStorage,
         IPublisher publisher)
     {
         _attractionRepository = attractionRepository;
-        _minioService = minioService;
+        _fileStorage = fileStorage;
         _publisher = publisher;
     }
 
     public async Task<AttractionDto> Handle(CreateAttractionCommand request, CancellationToken cancellationToken)
     {
-        string? imageUrl = null;
+        string? imageKey = null;
 
         await using var stream = request.Image?.OpenReadStream();
         if (stream != null && request.Image?.Length > 0)
         {
-            var fileName = await _minioService.UploadFileAsync(stream, request.Image.FileName, request.Image.ContentType);
-            imageUrl = await _minioService.GetFileUrlAsync(fileName);
+            imageKey = await _fileStorage.UploadFileAsync(stream, request.Image.FileName, request.Image.ContentType);
         }
 
         var attraction = new Attraction
@@ -39,7 +38,7 @@ public class CreateAttractionHandler : IRequestHandler<CreateAttractionCommand, 
             Id = Guid.NewGuid(),
             Name = request.Name,
             Description = request.Description,
-            ImageUrl = imageUrl,
+            ImageKey = imageKey,
             Capacity = request.Capacity,
             CreatedAt = DateTime.UtcNow
         };
@@ -58,7 +57,7 @@ public class CreateAttractionHandler : IRequestHandler<CreateAttractionCommand, 
             Id = attraction.Id,
             Name = attraction.Name,
             Description = attraction.Description,
-            ImageUrl = attraction.ImageUrl,
+            ImageUrl = _fileStorage.GetFileUrl(attraction.ImageKey),
             Capacity = attraction.Capacity,
             CreatedAt = attraction.CreatedAt
         };

@@ -1,4 +1,5 @@
 using BeaTraction.Application.DTOs.Attractions.Response;
+using BeaTraction.Application.Interfaces;
 using BeaTraction.Domain.Interfaces;
 using MediatR;
 
@@ -7,10 +8,14 @@ namespace BeaTraction.Application.Queries.Attractions;
 public class GetAttractionByIdHandler : IRequestHandler<GetAttractionByIdQuery, AttractionDto>
 {
     private readonly IAttractionRepository _attractionRepository;
+    private readonly IFileStorage _fileStorage;
 
-    public GetAttractionByIdHandler(IAttractionRepository attractionRepository)
+    public GetAttractionByIdHandler(
+        IAttractionRepository attractionRepository,
+        IFileStorage fileStorage)
     {
         _attractionRepository = attractionRepository;
+        _fileStorage = fileStorage;
     }
 
     public async Task<AttractionDto> Handle(GetAttractionByIdQuery request, CancellationToken cancellationToken)
@@ -27,7 +32,7 @@ public class GetAttractionByIdHandler : IRequestHandler<GetAttractionByIdQuery, 
             Id = attraction.Id,
             Name = attraction.Name,
             Description = attraction.Description,
-            ImageUrl = attraction.ImageUrl,
+            ImageUrl = _fileStorage.GetFileUrl(attraction.ImageKey),
             Capacity = attraction.Capacity,
             CreatedAt = attraction.CreatedAt
         };

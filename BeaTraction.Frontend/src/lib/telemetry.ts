@@ -6,11 +6,13 @@ import { FetchInstrumentation } from "@opentelemetry/instrumentation-fetch";
 import { DocumentLoadInstrumentation } from "@opentelemetry/instrumentation-document-load";
 import { resourceFromAttributes } from "@opentelemetry/resources";
 
-const otlpEndpoint =
-  (import.meta.env.VITE_OTEL_EXPORTER_OTLP_ENDPOINT as string) ??
-  "http://localhost:4318";
+const otlpEndpoint = import.meta.env.VITE_OTEL_EXPORTER_OTLP_ENDPOINT as
+  | string
+  | undefined;
 
 export function initTelemetry() {
+  if (!otlpEndpoint) return;
+
   const provider = new WebTracerProvider({
     resource: resourceFromAttributes({ "service.name": "beatraction-frontend" }),
     spanProcessors: [

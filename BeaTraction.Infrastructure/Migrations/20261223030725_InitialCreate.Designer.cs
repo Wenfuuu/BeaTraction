@@ -12,7 +12,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace BeaTraction.Infrastructure.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20251008091606_InitialCreate")]
+    [Migration("20261223030725_InitialCreate")]
     partial class InitialCreate
     {
         /// <inheritdoc />
@@ -39,7 +39,7 @@ namespace BeaTraction.Infrastructure.Migrations
 
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("timestamp with time zone")
+                        .HasColumnType("timestamp without time zone")
                         .HasColumnName("created_at")
                         .HasDefaultValueSql("NOW()");
 
@@ -80,7 +80,7 @@ namespace BeaTraction.Infrastructure.Migrations
 
                     b.Property<DateTime>("RegisteredAt")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("timestamp with time zone")
+                        .HasColumnType("timestamp without time zone")
                         .HasColumnName("registered_at")
                         .HasDefaultValueSql("NOW()");
 
@@ -91,9 +91,9 @@ namespace BeaTraction.Infrastructure.Migrations
                         .HasDefaultValue(1L)
                         .HasColumnName("row_version");
 
-                    b.Property<Guid>("ScheduleId")
+                    b.Property<Guid>("ScheduleAttractionId")
                         .HasColumnType("uuid")
-                        .HasColumnName("schedule_id");
+                        .HasColumnName("schedule_attraction_id");
 
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid")
@@ -101,11 +101,11 @@ namespace BeaTraction.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ScheduleId");
+                    b.HasIndex("ScheduleAttractionId");
 
-                    b.HasIndex("UserId", "ScheduleId")
+                    b.HasIndex("UserId", "ScheduleAttractionId")
                         .IsUnique()
-                        .HasDatabaseName("uq_user_schedule");
+                        .HasDatabaseName("uq_user_schedule_attraction");
 
                     b.ToTable("registrations", (string)null);
                 });
@@ -118,12 +118,8 @@ namespace BeaTraction.Infrastructure.Migrations
                         .HasColumnName("id")
                         .HasDefaultValueSql("gen_random_uuid()");
 
-                    b.Property<Guid>("AttractionId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("attraction_id");
-
                     b.Property<DateTime>("EndTime")
-                        .HasColumnType("timestamp with time zone")
+                        .HasColumnType("timestamp without time zone")
                         .HasColumnName("end_time");
 
                     b.Property<string>("Name")
@@ -140,14 +136,46 @@ namespace BeaTraction.Infrastructure.Migrations
                         .HasColumnName("row_version");
 
                     b.Property<DateTime>("StartTime")
-                        .HasColumnType("timestamp with time zone")
+                        .HasColumnType("timestamp without time zone")
                         .HasColumnName("start_time");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("schedules", (string)null);
+                });
+
+            modelBuilder.Entity("BeaTraction.Domain.Entities.ScheduleAttraction", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<Guid>("AttractionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("attraction_id");
+
+                    b.Property<long>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(1L)
+                        .HasColumnName("row_version");
+
+                    b.Property<Guid>("ScheduleId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("schedule_id");
 
                     b.HasKey("Id");
 
                     b.HasIndex("AttractionId");
 
-                    b.ToTable("schedules", (string)null);
+                    b.HasIndex("ScheduleId", "AttractionId")
+                        .IsUnique()
+                        .HasDatabaseName("uq_schedule_attraction");
+
+                    b.ToTable("schedule_attractions", (string)null);
                 });
 
             modelBuilder.Entity("BeaTraction.Domain.Entities.User", b =>
@@ -160,7 +188,7 @@ namespace BeaTraction.Infrastructure.Migrations
 
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("timestamp with time zone")
+                        .HasColumnType("timestamp without time zone")
                         .HasColumnName("created_at")
                         .HasDefaultValueSql("NOW()");
 
@@ -207,9 +235,9 @@ namespace BeaTraction.Infrastructure.Migrations
 
             modelBuilder.Entity("BeaTraction.Domain.Entities.Registration", b =>
                 {
-                    b.HasOne("BeaTraction.Domain.Entities.Schedule", "Schedule")
+                    b.HasOne("BeaTraction.Domain.Entities.ScheduleAttraction", "ScheduleAttraction")
                         .WithMany("Registrations")
-                        .HasForeignKey("ScheduleId")
+                        .HasForeignKey("ScheduleAttractionId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
@@ -219,28 +247,41 @@ namespace BeaTraction.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.Navigation("Schedule");
+                    b.Navigation("ScheduleAttraction");
 
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("BeaTraction.Domain.Entities.Schedule", b =>
+            modelBuilder.Entity("BeaTraction.Domain.Entities.ScheduleAttraction", b =>
                 {
                     b.HasOne("BeaTraction.Domain.Entities.Attraction", "Attraction")
-                        .WithMany("Schedules")
+                        .WithMany("ScheduleAttractions")
                         .HasForeignKey("AttractionId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("BeaTraction.Domain.Entities.Schedule", "Schedule")
+                        .WithMany("ScheduleAttractions")
+                        .HasForeignKey("ScheduleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
                     b.Navigation("Attraction");
+
+                    b.Navigation("Schedule");
                 });
 
             modelBuilder.Entity("BeaTraction.Domain.Entities.Attraction", b =>
                 {
-                    b.Navigation("Schedules");
+                    b.Navigation("ScheduleAttractions");
                 });
 
             modelBuilder.Entity("BeaTraction.Domain.Entities.Schedule", b =>
+                {
+                    b.Navigation("ScheduleAttractions");
+                });
+
+            modelBuilder.Entity("BeaTraction.Domain.Entities.ScheduleAttraction", b =>
                 {
                     b.Navigation("Registrations");
                 });

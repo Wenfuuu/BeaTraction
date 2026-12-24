@@ -32,7 +32,7 @@ public class LoginHandler : IRequestHandler<LoginCommand, LoginResponseDto>
             throw new UnauthorizedAccessException("Invalid email or password.");
         }
 
-        var token = _jwtService.GenerateToken(user.Email, user.Role);
+        var token = _jwtService.GenerateToken(user.Id, user.Email, user.Role);
 
         return new LoginResponseDto
         {

@@ -1,6 +1,7 @@
 using BeaTraction.Application.DTOs.Attractions.Response;
 using BeaTraction.Application.DTOs.ScheduleAttractions.Response;
 using BeaTraction.Application.DTOs.Schedules.Response;
+using BeaTraction.Application.Interfaces;
 using BeaTraction.Domain.Interfaces;
 using MediatR;
 
@@ -9,10 +10,14 @@ namespace BeaTraction.Application.Queries.ScheduleAttractions;
 public class GetScheduleAttractionsByAttractionIdHandler : IRequestHandler<GetScheduleAttractionsByAttractionIdQuery, IEnumerable<ScheduleAttractionDto>>
 {
     private readonly IScheduleAttractionRepository _scheduleAttractionRepository;
+    private readonly IFileStorage _fileStorage;
 
-    public GetScheduleAttractionsByAttractionIdHandler(IScheduleAttractionRepository scheduleAttractionRepository)
+    public GetScheduleAttractionsByAttractionIdHandler(
+        IScheduleAttractionRepository scheduleAttractionRepository,
+        IFileStorage fileStorage)
     {
         _scheduleAttractionRepository = scheduleAttractionRepository;
+        _fileStorage = fileStorage;
     }
 
     public async Task<IEnumerable<ScheduleAttractionDto>> Handle(GetScheduleAttractionsByAttractionIdQuery request, CancellationToken cancellationToken)
@@ -37,7 +42,7 @@ public class GetScheduleAttractionsByAttractionIdHandler : IRequestHandler<GetSc
                 Id = sa.Attraction.Id,
                 Name = sa.Attraction.Name,
                 Description = sa.Attraction.Description,
-                ImageUrl = sa.Attraction.ImageUrl,
+                ImageUrl = _fileStorage.GetFileUrl(sa.Attraction.ImageKey),
                 Capacity = sa.Attraction.Capacity,
                 CreatedAt = sa.Attraction.CreatedAt
             }

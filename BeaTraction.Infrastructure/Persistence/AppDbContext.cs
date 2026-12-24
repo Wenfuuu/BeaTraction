@@ -55,7 +55,7 @@ public class AppDbContext : DbContext
             entity.Property(e => e.Id).HasColumnName("id").HasDefaultValueSql("gen_random_uuid()");
             entity.Property(e => e.Name).HasColumnName("name").HasMaxLength(100).IsRequired();
             entity.Property(e => e.Description).HasColumnName("description").IsRequired();
-            entity.Property(e => e.ImageUrl).HasColumnName("image_url");
+            entity.Property(e => e.ImageKey).HasColumnName("image_key");
             entity.Property(e => e.Capacity).HasColumnName("capacity").IsRequired();
             entity.Property(e => e.CreatedAt).HasColumnName("created_at").IsRequired().HasDefaultValueSql("NOW()");
             entity.Property(e => e.RowVersion).HasColumnName("row_version").IsRequired().HasDefaultValue(1L);
